@@ -1,0 +1,974 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mis Inversiones V6.3.2</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial;margin:0;background:#f4f5f7;color:#222}
+header{background:#fff;border-bottom:1px solid #ddd;padding:14px 16px}
+main{max-width:1160px;margin:auto;padding:16px}
+.card{background:#fff;padding:14px;border-radius:12px;margin-bottom:12px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+.grid6{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button{min-height:42px;border:0;border-radius:9px;padding:9px 12px;cursor:pointer}
+.primary{background:#222;color:#fff}
+.secondary{background:#e7e7e7;color:#222}
+input,select{width:100%;min-height:42px;padding:9px;margin:5px 0 10px;font-size:15px}
+.hidden{display:none!important}
+.value{font-size:20px;font-weight:700}
+.small{font-size:12px;color:#666}
+.login{max-width:420px;margin:55px auto}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tabs .active{background:#222;color:#fff}
+.notice{background:#fff;padding:10px;border-left:4px solid #555;margin-bottom:10px}
+.top{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.loading{opacity:.55;pointer-events:none}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px;border-bottom:1px solid #eee;text-align:left}
+@media(max-width:850px){
+.grid6,.grid3,.grid2{grid-template-columns:1fr}
+.top,.row{flex-direction:column;align-items:flex-start}
+}
+</style>
+</head>
+<body>
+
+<section id="loginScreen" class="login card">
+<h2>Mis Inversiones</h2>
+<input id="loginUser" placeholder="Usuario">
+<input id="loginPass" type="password" placeholder="Contraseña">
+<button id="btnLogin" class="primary" style="width:100%">Ingresar</button>
+<div id="loginMsg" class="small"></div>
+</section>
+
+<div id="app" class="hidden">
+<header>
+<div class="top">
+<div>
+<b>Mis Inversiones V6.3.2</b>
+<div id="userInfo" class="small"></div>
+</div>
+<button id="btnLogout" class="secondary">Cerrar sesión</button>
+</div>
+</header>
+
+<main>
+<div id="msg"></div>
+
+<div class="tabs">
+<button class="secondary active" data-view="inicio">Inicio</button>
+<button class="secondary" data-view="dashboard">Dashboard</button>
+<button class="secondary" data-view="operaciones">Operaciones</button>
+<button class="secondary" data-view="negocios">Negocios</button>
+<button class="secondary" data-view="clientes">Clientes</button>
+<button class="secondary" data-view="proveedores">Proveedores</button>
+<button class="secondary" data-view="cxc">CxC</button>
+<button class="secondary" data-view="cxp">CxP</button>
+<button id="tabAdmin" class="secondary hidden" data-view="admin">Administración</button>
+</div>
+
+<section id="view-inicio">
+<div class="grid6">
+<div class="card">Ingresos<div id="kIngreso" class="value">Bs 0.00</div></div>
+<div class="card">Gastos<div id="kGasto" class="value">Bs 0.00</div></div>
+<div class="card">Utilidad<div id="kUtilidad" class="value">Bs 0.00</div></div>
+<div class="card">CxC<div id="kCxC" class="value">Bs 0.00</div></div>
+<div class="card">CxP<div id="kCxP" class="value">Bs 0.00</div></div>
+<div class="card">Posición neta<div id="kNeta" class="value">Bs 0.00</div></div>
+</div>
+</section>
+
+<section id="view-dashboard" class="hidden">
+<div class="card">
+<div class="top">
+<div>
+<h3 style="margin:0">Dashboard</h3>
+<div class="small">Se calcula solo cuando lo solicitas.</div>
+</div>
+<button id="btnDashboard" class="primary">Actualizar dashboard</button>
+</div>
+</div>
+<div id="dashboardBody"></div>
+</section>
+
+<section id="view-operaciones" class="hidden">
+<div class="actions">
+<button id="btnIngreso" class="primary">+ Ingreso</button>
+<button id="btnGasto" class="secondary">+ Gasto</button>
+<button id="btnCobro" class="secondary">+ Cobrar</button>
+<button id="btnPago" class="secondary">+ Pagar proveedor</button>
+</div>
+
+<div id="movBox" class="card hidden">
+<h3 id="movTitle"></h3>
+<div class="grid2">
+<div><label>Activo</label><select id="movActivo"></select></div>
+<div><label>Categoría</label><select id="movCategoria"></select></div>
+</div>
+<label>Forma de pago</label>
+<select id="movForma"><option>CONTADO</option><option>CREDITO</option></select>
+<div id="clientCredit" class="hidden"><label>Cliente</label><select id="movCliente"></select></div>
+<div id="supplierCredit" class="hidden"><label>Proveedor</label><select id="movProveedor"></select></div>
+<div id="dueBox" class="hidden"><label>Vencimiento</label><input id="movVence" type="date"></div>
+<div class="grid2">
+<div><label>Monto</label><input id="movMonto" type="number"></div>
+<div><label>Fecha</label><input id="movFecha" type="date"></div>
+</div>
+<label>Detalle</label><input id="movDetalle">
+<button id="btnSaveMov" class="primary">Guardar</button>
+</div>
+
+<div id="cobroBox" class="card hidden">
+<h3>Registrar cobro</h3>
+<select id="cobroCuenta"></select>
+<input id="cobroMonto" type="number" placeholder="Monto">
+<input id="cobroFecha" type="date">
+<select id="cobroForma"><option>EFECTIVO</option><option>TRANSFERENCIA</option><option>QR</option></select>
+<button id="btnSaveCobro" class="primary">Registrar cobro</button>
+</div>
+
+<div id="pagoBox" class="card hidden">
+<h3>Registrar pago</h3>
+<select id="pagoCuenta"></select>
+<input id="pagoMonto" type="number" placeholder="Monto">
+<input id="pagoFecha" type="date">
+<select id="pagoForma"><option>EFECTIVO</option><option>TRANSFERENCIA</option><option>QR</option></select>
+<button id="btnSavePago" class="primary">Registrar pago</button>
+</div>
+</section>
+
+<section id="view-negocios" class="hidden">
+<div class="card">
+<div class="grid2">
+<div><label>Negocio</label><select id="repNegocio"></select></div>
+<div><label>Mes</label><input id="repPeriodo" type="month"></div>
+</div>
+<button id="btnReporte" class="primary">Generar reporte</button>
+</div>
+<div id="reporteBody"></div>
+</section>
+
+<section id="view-clientes" class="hidden">
+<div class="card">
+<div class="top">
+<h3 style="margin:0">Clientes</h3>
+<button id="btnReloadClientes" class="secondary">Actualizar</button>
+</div>
+<input id="searchClientes" placeholder="Buscar cliente">
+</div>
+<div id="clientesBody"></div>
+
+<div id="editClienteBox" class="card hidden">
+<h3>Modificar cliente</h3>
+<input id="editClienteId" type="hidden">
+<input id="editClienteNombre" placeholder="Nombre">
+<input id="editClienteCi" placeholder="CI/NIT">
+<input id="editClienteTel" placeholder="Teléfono">
+<input id="editClienteDir" placeholder="Dirección">
+<select id="editClienteNeg"></select>
+<div class="actions">
+<button id="btnEditClienteSave" class="primary">Guardar</button>
+<button id="btnEditClienteCancel" class="secondary">Cancelar</button>
+</div>
+</div>
+</section>
+
+<section id="view-proveedores" class="hidden">
+<div class="card">
+<div class="top">
+<h3 style="margin:0">Proveedores</h3>
+<button id="btnReloadProveedores" class="secondary">Actualizar</button>
+</div>
+<input id="searchProveedores" placeholder="Buscar proveedor">
+</div>
+<div id="proveedoresBody"></div>
+
+<div id="editProveedorBox" class="card hidden">
+<h3>Modificar proveedor</h3>
+<input id="editProveedorId" type="hidden">
+<input id="editProveedorNombre" placeholder="Nombre">
+<input id="editProveedorNit" placeholder="NIT/CI">
+<input id="editProveedorTel" placeholder="Teléfono">
+<input id="editProveedorDir" placeholder="Dirección">
+<select id="editProveedorNeg"></select>
+<div class="actions">
+<button id="btnEditProveedorSave" class="primary">Guardar</button>
+<button id="btnEditProveedorCancel" class="secondary">Cancelar</button>
+</div>
+</div>
+</section>
+
+<section id="view-cxc" class="hidden">
+<div class="card">
+<div class="top"><h3 style="margin:0">Cuentas por cobrar</h3><button id="btnReloadCxC" class="secondary">Actualizar</button></div>
+</div>
+<div id="cxcBody"></div>
+</section>
+
+<section id="view-cxp" class="hidden">
+<div class="card">
+<div class="top"><h3 style="margin:0">Cuentas por pagar</h3><button id="btnReloadCxP" class="secondary">Actualizar</button></div>
+</div>
+<div id="cxpBody"></div>
+</section>
+
+<section id="view-admin" class="hidden">
+<div class="grid3">
+<div class="card">
+<h3>Nuevo cliente</h3>
+<input id="newClienteNombre" placeholder="Nombre">
+<input id="newClienteCi" placeholder="CI/NIT">
+<input id="newClienteTel" placeholder="Teléfono">
+<select id="newClienteNeg"></select>
+<button id="btnNewCliente" class="primary">Crear</button>
+</div>
+
+<div class="card">
+<h3>Nuevo proveedor</h3>
+<input id="newProveedorNombre" placeholder="Nombre">
+<input id="newProveedorNit" placeholder="NIT/CI">
+<input id="newProveedorTel" placeholder="Teléfono">
+<select id="newProveedorNeg"></select>
+<button id="btnNewProveedor" class="primary">Crear</button>
+</div>
+
+<div class="card">
+<h3>Nuevo negocio / activo</h3>
+<select id="newNegTipo"><option>TRANSPORTE</option><option>ALQUILERES</option><option>OTRO</option></select>
+<input id="newNegNombre" placeholder="Nombre negocio">
+<button id="btnNewNegocio" class="primary">Crear negocio</button>
+<hr>
+<select id="newActivoTipo"><option>VEHICULO</option><option>HABITACION</option></select>
+<input id="newActivoNombre" placeholder="Nombre activo">
+<select id="newActivoNeg"></select>
+<button id="btnNewActivo" class="primary">Crear activo</button>
+</div>
+</div>
+
+<div class="grid2">
+<div class="card">
+<h3>Nueva categoría</h3>
+<select id="newCatTipo"><option>INGRESO</option><option>GASTO</option></select>
+<input id="newCatNombre" placeholder="Categoría">
+<input id="newCatSub" placeholder="Subcategoría">
+<button id="btnNewCat" class="primary">Crear categoría</button>
+</div>
+
+<div class="card">
+<h3>Nuevo usuario</h3>
+<input id="newUserLogin" placeholder="Usuario">
+<input id="newUserName" placeholder="Nombre">
+<select id="newUserRole"><option>REGISTRO</option><option>CONSULTA</option><option>ADMIN</option></select>
+<input id="newUserPass" type="password" placeholder="Contraseña">
+<button id="btnNewUser" class="primary">Crear usuario</button>
+</div>
+</div>
+
+<div class="card">
+<div class="top">
+<h3 style="margin:0">Usuarios</h3>
+<button id="btnReloadUsers" class="secondary">Actualizar</button>
+</div>
+<div id="usersBody"></div>
+</div>
+
+<div id="changePassBox" class="card hidden">
+<h3>Cambiar contraseña</h3>
+<input id="changePassId" type="hidden">
+<div id="changePassLabel" class="small"></div>
+<input id="changePassValue" type="password" placeholder="Nueva contraseña">
+<div class="actions">
+<button id="btnChangePassSave" class="primary">Guardar contraseña</button>
+<button id="btnChangePassCancel" class="secondary">Cancelar</button>
+</div>
+</div>
+</section>
+
+</main>
+</div>
+
+<script>
+const API = "https://script.google.com/macros/s/AKfycbz4CJa9xmtaFwxztZyFwTU9XJ3kpiPXe7ZtfKOQGcsf9cLsIIklFdqFMin7Cf5Sse0wHg/exec";
+let token = "";
+let sesion = null;
+
+let activos = [];
+let negocios = [];
+let categorias = [];
+let clientes = null;
+let proveedores = null;
+let cuentasCobrar = null;
+let cuentasPagar = null;
+let usuarios = null;
+let tipoMov = "INGRESO";
+
+const $ = id => document.getElementById(id);
+const hoy = () => new Date().toISOString().slice(0,10);
+
+$("movFecha").value = hoy();
+$("cobroFecha").value = hoy();
+$("pagoFecha").value = hoy();
+$("repPeriodo").value = hoy().slice(0,7);
+
+function aviso(t){
+  $("msg").innerHTML = '<div class="notice">'+t+'</div>';
+  setTimeout(() => $("msg").innerHTML = "", 3000);
+}
+
+function loading(on){
+  document.body.classList.toggle("loading",on);
+}
+
+async function get(accion, extra={}){
+  const p = new URLSearchParams({accion,token,...extra});
+  const r = await fetch(API+"?"+p.toString());
+  return await r.json();
+}
+
+async function post(data){
+  data.token = token;
+  const r = await fetch(API,{
+    method:"POST",
+    headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify(data)
+  });
+  return await r.json();
+}
+
+function pintarResumen(r){
+  $("kIngreso").textContent = "Bs "+Number(r.ingresos||0).toFixed(2);
+  $("kGasto").textContent = "Bs "+Number(r.gastos||0).toFixed(2);
+  $("kUtilidad").textContent = "Bs "+Number(r.utilidad||0).toFixed(2);
+  $("kCxC").textContent = "Bs "+Number(r.cuentasPorCobrar||0).toFixed(2);
+  $("kCxP").textContent = "Bs "+Number(r.cuentasPorPagar||0).toFixed(2);
+  $("kNeta").textContent = "Bs "+Number(r.posicionNeta||0).toFixed(2);
+}
+
+async function login(){
+  $("loginMsg").textContent = "Ingresando...";
+
+  try{
+    const d = await post({
+      accion:"login",
+      usuario:$("loginUser").value,
+      password:$("loginPass").value
+    });
+
+    if(!d.ok){
+      $("loginMsg").textContent = d.mensaje;
+      return;
+    }
+
+    token = d.token;
+    sesion = d.usuario;
+
+    $("loginScreen").classList.add("hidden");
+    $("app").classList.remove("hidden");
+    $("userInfo").textContent = sesion.nombre+" · "+sesion.rol;
+
+    if(sesion.rol==="ADMIN") $("tabAdmin").classList.remove("hidden");
+
+    await inicioRapido();
+
+  }catch(e){
+    $("loginMsg").textContent = e.message;
+  }
+}
+
+async function inicioRapido(){
+  loading(true);
+
+  try{
+    const d = await get("inicio");
+
+    if(!d.ok) throw new Error(d.mensaje);
+
+    activos = d.activos || [];
+    negocios = d.negocios || [];
+    categorias = d.categorias || [];
+
+    const actOpts = activos.map(x=>`<option value="${x.ID_ACTIVO}">${x.NOMBRE}</option>`).join("");
+    const negOpts = negocios.map(x=>`<option value="${x.ID_NEGOCIO}">${x.NOMBRE}</option>`).join("");
+
+    $("movActivo").innerHTML = actOpts;
+
+    [
+      "repNegocio","newClienteNeg","newProveedorNeg",
+      "newActivoNeg","editClienteNeg","editProveedorNeg"
+    ].forEach(id => $(id).innerHTML = negOpts);
+
+    pintarResumen(d.resumen||{});
+
+  }catch(e){
+    aviso(e.message);
+  }finally{
+    loading(false);
+  }
+}
+
+function mostrarVista(v){
+  [
+    "inicio","dashboard","operaciones","negocios",
+    "clientes","proveedores","cxc","cxp","admin"
+  ].forEach(x=>{
+    $("view-"+x).classList.toggle("hidden",x!==v);
+  });
+
+  document.querySelectorAll("[data-view]").forEach(b=>{
+    b.classList.toggle("active",b.dataset.view===v);
+  });
+
+  if(v==="clientes" && clientes===null) cargarClientes();
+  if(v==="proveedores" && proveedores===null) cargarProveedores();
+  if(v==="cxc" && cuentasCobrar===null) cargarCxC();
+  if(v==="cxp" && cuentasPagar===null) cargarCxP();
+  if(v==="admin" && usuarios===null) cargarUsuarios();
+}
+
+async function cargarClientes(){
+  loading(true);
+  try{
+    const d = await get("clientes");
+    if(!d.ok) throw new Error(d.mensaje);
+    clientes = d.clientes || [];
+    pintarClientes();
+    const opts = clientes
+      .filter(x=>String(x.ESTADO).toUpperCase()==="ACTIVO")
+      .map(x=>`<option value="${x.ID_CLIENTE}">${x.NOMBRE}</option>`).join("");
+    $("movCliente").innerHTML = opts;
+  }catch(e){aviso(e.message)}finally{loading(false)}
+}
+
+function pintarClientes(f=""){
+  if(!clientes)return;
+  f = f.toLowerCase();
+
+  $("clientesBody").innerHTML = clientes
+    .filter(x=>(String(x.NOMBRE||"")+" "+String(x.CI_NIT||"")+" "+String(x.TELEFONO||"")).toLowerCase().includes(f))
+    .map(x=>`
+      <div class="card row">
+        <div>
+          <b>${x.NOMBRE}</b>
+          <div class="small">${x.CI_NIT||"-"} · ${x.TELEFONO||"-"} · ${x.ESTADO}</div>
+        </div>
+        ${sesion.rol==="ADMIN"?`
+        <div class="actions">
+          <button class="secondary" onclick="editarCliente('${x.ID_CLIENTE}')">Modificar</button>
+          <button class="secondary" onclick="estadoCliente('${x.ID_CLIENTE}','${x.ESTADO==="ACTIVO"?"INACTIVO":"ACTIVO"}')">${x.ESTADO==="ACTIVO"?"Eliminar":"Reactivar"}</button>
+        </div>`:""}
+      </div>
+    `).join("") || '<div class="card">Sin clientes.</div>';
+}
+
+function editarCliente(id){
+  const x = clientes.find(c=>c.ID_CLIENTE===id);
+  if(!x)return;
+
+  $("editClienteId").value=x.ID_CLIENTE;
+  $("editClienteNombre").value=x.NOMBRE||"";
+  $("editClienteCi").value=x.CI_NIT||"";
+  $("editClienteTel").value=x.TELEFONO||"";
+  $("editClienteDir").value=x.DIRECCION||"";
+  $("editClienteNeg").value=x.ID_NEGOCIO||"";
+  $("editClienteBox").classList.remove("hidden");
+}
+
+async function estadoCliente(id,estado){
+  const d=await post({
+    accion:"cambiarEstadoCliente",
+    idCliente:id,
+    estado
+  });
+
+  if(!d.ok)return aviso(d.mensaje);
+
+  clientes=null;
+  aviso(d.mensaje);
+  await cargarClientes();
+}
+
+async function cargarProveedores(){
+  loading(true);
+  try{
+    const d = await get("proveedores");
+    if(!d.ok) throw new Error(d.mensaje);
+    proveedores = d.proveedores || [];
+    pintarProveedores();
+
+    $("movProveedor").innerHTML = proveedores
+      .filter(x=>String(x.ESTADO).toUpperCase()==="ACTIVO")
+      .map(x=>`<option value="${x.ID_PROVEEDOR}">${x.NOMBRE}</option>`).join("");
+  }catch(e){aviso(e.message)}finally{loading(false)}
+}
+
+function pintarProveedores(f=""){
+  if(!proveedores)return;
+  f=f.toLowerCase();
+
+  $("proveedoresBody").innerHTML = proveedores
+    .filter(x=>(String(x.NOMBRE||"")+" "+String(x.NIT_CI||"")+" "+String(x.TELEFONO||"")).toLowerCase().includes(f))
+    .map(x=>`
+      <div class="card row">
+        <div>
+          <b>${x.NOMBRE}</b>
+          <div class="small">${x.NIT_CI||"-"} · ${x.TELEFONO||"-"} · ${x.ESTADO}</div>
+        </div>
+        ${sesion.rol==="ADMIN"?`
+        <div class="actions">
+          <button class="secondary" onclick="editarProveedor('${x.ID_PROVEEDOR}')">Modificar</button>
+          <button class="secondary" onclick="estadoProveedor('${x.ID_PROVEEDOR}','${x.ESTADO==="ACTIVO"?"INACTIVO":"ACTIVO"}')">${x.ESTADO==="ACTIVO"?"Eliminar":"Reactivar"}</button>
+        </div>`:""}
+      </div>
+    `).join("") || '<div class="card">Sin proveedores.</div>';
+}
+
+function editarProveedor(id){
+  const x = proveedores.find(p=>p.ID_PROVEEDOR===id);
+  if(!x)return;
+
+  $("editProveedorId").value=x.ID_PROVEEDOR;
+  $("editProveedorNombre").value=x.NOMBRE||"";
+  $("editProveedorNit").value=x.NIT_CI||"";
+  $("editProveedorTel").value=x.TELEFONO||"";
+  $("editProveedorDir").value=x.DIRECCION||"";
+  $("editProveedorNeg").value=x.ID_NEGOCIO||"";
+  $("editProveedorBox").classList.remove("hidden");
+}
+
+async function estadoProveedor(id,estado){
+  const d=await post({
+    accion:"cambiarEstadoProveedor",
+    idProveedor:id,
+    estado
+  });
+
+  if(!d.ok)return aviso(d.mensaje);
+
+  proveedores=null;
+  aviso(d.mensaje);
+  await cargarProveedores();
+}
+
+async function cargarCxC(){
+  loading(true);
+  try{
+    const d=await get("cxc");
+    if(!d.ok)throw new Error(d.mensaje);
+    cuentasCobrar=d.cuentas||[];
+
+    $("cxcBody").innerHTML = cuentasCobrar
+      .filter(x=>Number(x.SALDO||0)>0)
+      .map(x=>`<div class="card row"><b>${x.DEUDOR}</b><span>Bs ${Number(x.SALDO||0).toFixed(2)}</span></div>`)
+      .join("") || '<div class="card">Sin cuentas pendientes.</div>';
+
+    $("cobroCuenta").innerHTML = cuentasCobrar
+      .filter(x=>Number(x.SALDO||0)>0)
+      .map(x=>`<option value="${x.ID_CXC}">${x.DEUDOR} - Bs ${Number(x.SALDO).toFixed(2)}</option>`)
+      .join("");
+  }catch(e){aviso(e.message)}finally{loading(false)}
+}
+
+async function cargarCxP(){
+  loading(true);
+  try{
+    const d=await get("cxp");
+    if(!d.ok)throw new Error(d.mensaje);
+    cuentasPagar=d.cuentas||[];
+
+    $("cxpBody").innerHTML = cuentasPagar
+      .filter(x=>Number(x.SALDO||0)>0)
+      .map(x=>`<div class="card row"><b>${x.PROVEEDOR}</b><span>Bs ${Number(x.SALDO||0).toFixed(2)}</span></div>`)
+      .join("") || '<div class="card">Sin cuentas pendientes.</div>';
+
+    $("pagoCuenta").innerHTML = cuentasPagar
+      .filter(x=>Number(x.SALDO||0)>0)
+      .map(x=>`<option value="${x.ID_CXP}">${x.PROVEEDOR} - Bs ${Number(x.SALDO).toFixed(2)}</option>`)
+      .join("");
+  }catch(e){aviso(e.message)}finally{loading(false)}
+}
+
+async function dashboard(){
+  loading(true);
+  try{
+    const d=await get("dashboard");
+    if(!d.ok)throw new Error(d.mensaje);
+
+    const ranking=(d.negocios||[]).map(x=>`
+      <div class="card row">
+        <b>${x.nombre}</b>
+        <span>Ganancia Bs ${Number(x.utilidad||0).toFixed(2)}</span>
+      </div>
+    `).join("");
+
+    const tabla=(d.negocios||[]).map(x=>`
+      <tr>
+        <td>${x.nombre}</td>
+        <td>Bs ${Number(x.ingresos||0).toFixed(2)}</td>
+        <td>Bs ${Number(x.gastos||0).toFixed(2)}</td>
+        <td><b>Bs ${Number(x.utilidad||0).toFixed(2)}</b></td>
+        <td>Bs ${Number(x.cxc||0).toFixed(2)}</td>
+        <td>Bs ${Number(x.cxp||0).toFixed(2)}</td>
+      </tr>
+    `).join("");
+
+    $("dashboardBody").innerHTML=`
+      <div class="grid3">
+        <div class="card"><div class="small">Ganancia acumulada</div><div class="value">Bs ${Number(d.total.utilidad||0).toFixed(2)}</div></div>
+        <div class="card"><div class="small">CxC</div><div class="value">Bs ${Number(d.total.cuentasPorCobrar||0).toFixed(2)}</div></div>
+        <div class="card"><div class="small">CxP</div><div class="value">Bs ${Number(d.total.cuentasPorPagar||0).toFixed(2)}</div></div>
+      </div>
+      <div class="card">
+        <h3>Ganancia acumulada por negocio</h3>
+        ${ranking||'<div class="small">Sin información.</div>'}
+      </div>
+      <div class="card">
+        <h3>Comparativo por negocio</h3>
+        <table>
+          <thead><tr><th>Negocio</th><th>Ingresos</th><th>Gastos</th><th>Ganancia</th><th>CxC</th><th>CxP</th></tr></thead>
+          <tbody>${tabla}</tbody>
+        </table>
+      </div>
+    `;
+  }catch(e){aviso(e.message)}finally{loading(false)}
+}
+
+function abrirMovimiento(tipo){
+  tipoMov=tipo;
+  $("movTitle").textContent=tipo==="INGRESO"?"Registrar ingreso":"Registrar gasto";
+
+  $("movCategoria").innerHTML=categorias
+    .filter(x=>String(x.TIPO).toUpperCase()===tipo)
+    .map(x=>`<option value="${x.CATEGORIA}">${x.CATEGORIA}${x.SUBCATEGORIA?" - "+x.SUBCATEGORIA:""}</option>`)
+    .join("");
+
+  $("movBox").classList.remove("hidden");
+  $("cobroBox").classList.add("hidden");
+  $("pagoBox").classList.add("hidden");
+
+  actualizarCredito();
+}
+
+async function actualizarCredito(){
+  const credito=$("movForma").value==="CREDITO";
+
+  $("dueBox").classList.toggle("hidden",!credito);
+  $("clientCredit").classList.toggle("hidden",!(credito&&tipoMov==="INGRESO"));
+  $("supplierCredit").classList.toggle("hidden",!(credito&&tipoMov==="GASTO"));
+
+  if(credito&&tipoMov==="INGRESO"&&clientes===null)await cargarClientes();
+  if(credito&&tipoMov==="GASTO"&&proveedores===null)await cargarProveedores();
+}
+
+async function guardarMovimiento(){
+  const payload={
+    accion:"registrarMovimiento",
+    tipo:tipoMov,
+    fecha:$("movFecha").value,
+    idActivo:$("movActivo").value,
+    categoria:$("movCategoria").value,
+    formaPago:$("movForma").value,
+    monto:Number($("movMonto").value),
+    detalle:$("movDetalle").value,
+    fechaVencimiento:$("movVence").value
+  };
+
+  if(tipoMov==="INGRESO")payload.idCliente=$("movCliente").value;
+  if(tipoMov==="GASTO")payload.idProveedor=$("movProveedor").value;
+
+  loading(true);
+  try{
+    const d=await post(payload);
+    if(!d.ok)throw new Error(d.mensaje);
+
+    pintarResumen(d.resumen||{});
+
+    cuentasCobrar=null;
+    cuentasPagar=null;
+
+    $("movBox").classList.add("hidden");
+    $("movMonto").value="";
+    $("movDetalle").value="";
+
+    aviso("Movimiento guardado.");
+  }catch(e){aviso(e.message)}finally{loading(false)}
+}
+
+async function cargarUsuarios(){
+  loading(true);
+  try{
+    const d=await get("usuarios");
+    if(!d.ok)throw new Error(d.mensaje);
+    usuarios=d.usuarios||[];
+
+    $("usersBody").innerHTML=usuarios.map(u=>`
+      <div class="card row">
+        <div>
+          <b>${u.USUARIO}</b>
+          <div class="small">${u.NOMBRE} · ${u.ROL} · ${u.ESTADO}</div>
+        </div>
+        <button class="secondary" onclick="abrirCambioPass('${u.ID_USUARIO}','${u.USUARIO}')">Cambiar contraseña</button>
+      </div>
+    `).join("");
+  }catch(e){aviso(e.message)}finally{loading(false)}
+}
+
+function abrirCambioPass(id,user){
+  $("changePassId").value=id;
+  $("changePassLabel").textContent="Usuario: "+user;
+  $("changePassValue").value="";
+  $("changePassBox").classList.remove("hidden");
+}
+
+$("btnLogin").onclick=login;
+$("loginPass").onkeydown=e=>{if(e.key==="Enter")login()};
+$("btnLogout").onclick=async()=>{await post({accion:"logout"});location.reload()};
+
+document.querySelectorAll("[data-view]").forEach(b=>{
+  b.onclick=()=>mostrarVista(b.dataset.view);
+});
+
+$("btnDashboard").onclick=dashboard;
+
+$("btnIngreso").onclick=()=>abrirMovimiento("INGRESO");
+$("btnGasto").onclick=()=>abrirMovimiento("GASTO");
+$("movForma").onchange=actualizarCredito;
+$("btnSaveMov").onclick=guardarMovimiento;
+
+$("btnCobro").onclick=async()=>{
+  if(cuentasCobrar===null)await cargarCxC();
+  $("cobroBox").classList.remove("hidden");
+  $("movBox").classList.add("hidden");
+  $("pagoBox").classList.add("hidden");
+};
+
+$("btnPago").onclick=async()=>{
+  if(cuentasPagar===null)await cargarCxP();
+  $("pagoBox").classList.remove("hidden");
+  $("movBox").classList.add("hidden");
+  $("cobroBox").classList.add("hidden");
+};
+
+$("btnSaveCobro").onclick=async()=>{
+  loading(true);
+  try{
+    const d=await post({
+      accion:"registrarCobro",
+      idCxC:$("cobroCuenta").value,
+      fecha:$("cobroFecha").value,
+      monto:Number($("cobroMonto").value),
+      formaCobro:$("cobroForma").value
+    });
+
+    if(!d.ok)throw new Error(d.mensaje);
+
+    pintarResumen(d.resumen||{});
+    cuentasCobrar=null;
+    $("cobroBox").classList.add("hidden");
+    aviso("Cobro registrado.");
+  }catch(e){aviso(e.message)}finally{loading(false)}
+};
+
+$("btnSavePago").onclick=async()=>{
+  loading(true);
+  try{
+    const d=await post({
+      accion:"registrarPagoProveedor",
+      idCxP:$("pagoCuenta").value,
+      fecha:$("pagoFecha").value,
+      monto:Number($("pagoMonto").value),
+      forma:$("pagoForma").value
+    });
+
+    if(!d.ok)throw new Error(d.mensaje);
+
+    pintarResumen(d.resumen||{});
+    cuentasPagar=null;
+    $("pagoBox").classList.add("hidden");
+    aviso("Pago registrado.");
+  }catch(e){aviso(e.message)}finally{loading(false)}
+};
+
+$("btnReporte").onclick=async()=>{
+  loading(true);
+  try{
+    const d=await get("reporteNegocio",{
+      idNegocio:$("repNegocio").value,
+      periodo:$("repPeriodo").value
+    });
+
+    if(!d.ok)throw new Error(d.mensaje);
+
+    const nombre=negocios.find(x=>x.ID_NEGOCIO===$("repNegocio").value)?.NOMBRE||"";
+
+    $("reporteBody").innerHTML=`
+      <div class="card">
+        <h3>${nombre} · ${d.periodo||"Acumulado"}</h3>
+        <div class="grid3">
+          <div>Ingresos<div class="value">Bs ${Number(d.ingresos||0).toFixed(2)}</div></div>
+          <div>Gastos<div class="value">Bs ${Number(d.gastos||0).toFixed(2)}</div></div>
+          <div>Utilidad<div class="value">Bs ${Number(d.utilidad||0).toFixed(2)}</div></div>
+        </div>
+      </div>
+    `;
+  }catch(e){aviso(e.message)}finally{loading(false)}
+};
+
+$("btnReloadClientes").onclick=()=>{clientes=null;cargarClientes()};
+$("btnReloadProveedores").onclick=()=>{proveedores=null;cargarProveedores()};
+$("btnReloadCxC").onclick=()=>{cuentasCobrar=null;cargarCxC()};
+$("btnReloadCxP").onclick=()=>{cuentasPagar=null;cargarCxP()};
+$("btnReloadUsers").onclick=()=>{usuarios=null;cargarUsuarios()};
+
+$("searchClientes").oninput=e=>pintarClientes(e.target.value);
+$("searchProveedores").oninput=e=>pintarProveedores(e.target.value);
+
+$("btnEditClienteSave").onclick=async()=>{
+  const d=await post({
+    accion:"modificarCliente",
+    idCliente:$("editClienteId").value,
+    nombre:$("editClienteNombre").value,
+    ciNit:$("editClienteCi").value,
+    telefono:$("editClienteTel").value,
+    direccion:$("editClienteDir").value,
+    idNegocio:$("editClienteNeg").value
+  });
+
+  if(!d.ok)return aviso(d.mensaje);
+
+  clientes=null;
+  $("editClienteBox").classList.add("hidden");
+  aviso("Cliente actualizado.");
+  await cargarClientes();
+};
+
+$("btnEditClienteCancel").onclick=()=>$("editClienteBox").classList.add("hidden");
+
+$("btnEditProveedorSave").onclick=async()=>{
+  const d=await post({
+    accion:"modificarProveedor",
+    idProveedor:$("editProveedorId").value,
+    nombre:$("editProveedorNombre").value,
+    nitCi:$("editProveedorNit").value,
+    telefono:$("editProveedorTel").value,
+    direccion:$("editProveedorDir").value,
+    idNegocio:$("editProveedorNeg").value
+  });
+
+  if(!d.ok)return aviso(d.mensaje);
+
+  proveedores=null;
+  $("editProveedorBox").classList.add("hidden");
+  aviso("Proveedor actualizado.");
+  await cargarProveedores();
+};
+
+$("btnEditProveedorCancel").onclick=()=>$("editProveedorBox").classList.add("hidden");
+
+$("btnNewCliente").onclick=async()=>{
+  const d=await post({
+    accion:"registrarCliente",
+    nombre:$("newClienteNombre").value,
+    ciNit:$("newClienteCi").value,
+    telefono:$("newClienteTel").value,
+    idNegocio:$("newClienteNeg").value
+  });
+
+  if(!d.ok)return aviso(d.mensaje);
+
+  clientes=null;
+  aviso("Cliente creado.");
+};
+
+$("btnNewProveedor").onclick=async()=>{
+  const d=await post({
+    accion:"registrarProveedor",
+    nombre:$("newProveedorNombre").value,
+    nitCi:$("newProveedorNit").value,
+    telefono:$("newProveedorTel").value,
+    idNegocio:$("newProveedorNeg").value
+  });
+
+  if(!d.ok)return aviso(d.mensaje);
+
+  proveedores=null;
+  aviso("Proveedor creado.");
+};
+
+$("btnNewNegocio").onclick=async()=>{
+  const d=await post({
+    accion:"registrarNegocio",
+    tipoNegocio:$("newNegTipo").value,
+    nombre:$("newNegNombre").value
+  });
+
+  if(!d.ok)return aviso(d.mensaje);
+
+  aviso("Negocio creado.");
+  await inicioRapido();
+};
+
+$("btnNewActivo").onclick=async()=>{
+  const d=await post({
+    accion:"registrarActivo",
+    tipoActivo:$("newActivoTipo").value,
+    nombre:$("newActivoNombre").value,
+    idNegocio:$("newActivoNeg").value
+  });
+
+  if(!d.ok)return aviso(d.mensaje);
+
+  aviso("Activo creado.");
+  await inicioRapido();
+};
+
+$("btnNewCat").onclick=async()=>{
+  const d=await post({
+    accion:"registrarCategoria",
+    tipo:$("newCatTipo").value,
+    categoria:$("newCatNombre").value,
+    subcategoria:$("newCatSub").value
+  });
+
+  if(!d.ok)return aviso(d.mensaje);
+
+  aviso("Categoría creada.");
+  await inicioRapido();
+};
+
+$("btnNewUser").onclick=async()=>{
+  const d=await post({
+    accion:"crearUsuario",
+    usuarioNuevo:$("newUserLogin").value,
+    nombre:$("newUserName").value,
+    rol:$("newUserRole").value,
+    password:$("newUserPass").value
+  });
+
+  if(!d.ok)return aviso(d.mensaje);
+
+  usuarios=null;
+  aviso("Usuario creado.");
+};
+
+$("btnChangePassSave").onclick=async()=>{
+  const d=await post({
+    accion:"adminCambiarPasswordUsuario",
+    idUsuario:$("changePassId").value,
+    passwordNueva:$("changePassValue").value
+  });
+
+  if(!d.ok)return aviso(d.mensaje);
+
+  $("changePassBox").classList.add("hidden");
+  aviso("Contraseña actualizada.");
+};
+
+$("btnChangePassCancel").onclick=()=>$("changePassBox").classList.add("hidden");
+</script>
+</body>
+</html>

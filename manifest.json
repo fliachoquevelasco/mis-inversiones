@@ -1,0 +1,9 @@
+{
+  "name": "Mis Inversiones V6.3.2",
+  "short_name": "Inversiones",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": []
+}
